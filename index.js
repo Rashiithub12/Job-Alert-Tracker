@@ -57,15 +57,17 @@ ${desc ? "\n" + desc + "\n" : ""}
 🔗 ${job.link}
 ━━━━━━━━━━━━━━━`;
 
-        await sendTelegram(message);
-
-        seenJobs.push(job.link);
-        newAlerts.push(job);
+        const sent = await sendTelegram(message);
 
         console.log("NEW ALERT:", job.title);
 
+        if (sent) {
+          seenJobs.push(job.link);
+          newAlerts.push(job);
+        }
+
         // Delay between messages to avoid Telegram rate limit
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 2000));
       }
     }
 
