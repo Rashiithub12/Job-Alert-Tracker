@@ -49,14 +49,9 @@ async function runSystem() {
     for (const job of matchedJobs) {
       if (!seenJobs.includes(job.link)) {
         const message =
-`🚀 New Job Match
-
-📌 ${job.title}
-
+`📌 ${job.title}
 💰 ${job.budget}
-
 🛠 ${job.skills.join(", ")}
-
 🔗 ${job.link}`;
 
         await sendTelegram(message);
