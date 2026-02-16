@@ -1,6 +1,7 @@
 const teamSkills = [
   "data entry",
   "internet research",
+  "research",
   "leads",
   "customer service",
   "web search",
