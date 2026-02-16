@@ -66,8 +66,8 @@ function matchJobs(jobs) {
         title.includes(team)
       );
 
-    // Require 2+ skill matches, OR 1 skill match + title match for relevance
-    return matchCount >= 2 || (matchCount >= 1 && titleMatch);
+    // Send all jobs with at least 1 matching skill
+    return matchCount >= 1 || titleMatch;
   });
 }
 
