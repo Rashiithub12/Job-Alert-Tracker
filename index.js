@@ -67,6 +67,9 @@ ${desc ? "\n" + desc + "\n" : ""}
         newAlerts.push(job);
 
         console.log("NEW ALERT:", job.title);
+
+        // Delay between messages to avoid Telegram rate limit
+        await new Promise(r => setTimeout(r, 1500));
       }
     }
 
