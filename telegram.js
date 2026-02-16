@@ -15,6 +15,7 @@ async function sendTelegram(message) {
     const res = await axios.post(URL, {
       chat_id: GROUP_ID,
       text: message,
+      parse_mode: "Markdown",
       disable_web_page_preview: true,
     });
 
