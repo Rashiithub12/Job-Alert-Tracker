@@ -53,19 +53,21 @@ function matchJobs(jobs) {
     const title =
       job.title.toLowerCase();
 
-    const skillMatch =
-      jobSkills.some(skill =>
+    // Count how many team skills match
+    const matchCount =
+      jobSkills.filter(skill =>
         normalizedSkills.some(team =>
           skill.includes(team)
         )
-      );
+      ).length;
 
     const titleMatch =
       normalizedSkills.some(team =>
         title.includes(team)
       );
 
-    return skillMatch || titleMatch;
+    // Require 2+ skill matches, OR 1 skill match + title match
+    return matchCount >= 2 || (matchCount >= 1 && titleMatch);
   });
 }
 

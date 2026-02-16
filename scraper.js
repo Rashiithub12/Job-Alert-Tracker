@@ -21,7 +21,7 @@ async function scrapeJobs() {
     const jobs = [];
 
     $(".JobSearchCard-item").each((i, el) => {
-      if (i >= 25) return false;
+      if (i >= 50) return false;
 
       const titleEl = $(el).find(
         ".JobSearchCard-primary-heading a"
