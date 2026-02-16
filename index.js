@@ -48,10 +48,14 @@ async function runSystem() {
 
     for (const job of matchedJobs) {
       if (!seenJobs.includes(job.link)) {
+        const desc = job.description
+          ? job.description.substring(0, 150) + (job.description.length > 150 ? "..." : "")
+          : "";
+
         const message =
 `📌 ${job.title}
-
-💰 ${job.budget}
+${desc ? "\n" + desc + "\n" : ""}
+💰 ${job.budget}  |  🏷 ${job.bids}  |  ${job.verified === "Verified" ? "✅" : "⚠️"} ${job.verified}
 🛠 ${job.skills.join(", ")}
 
 🔗 ${job.link}

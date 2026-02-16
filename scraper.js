@@ -40,6 +40,16 @@ async function scrapeJobs() {
         skills.push($(s).text().trim());
       });
 
+      const descEl = $(el).find(
+        ".JobSearchCard-primary-description"
+      );
+      const bidsEl = $(el).find(
+        ".JobSearchCard-secondary-entry"
+      );
+      const verifiedEl = $(el).find(
+        ".JobSearchCard-primary-heading-status"
+      );
+
       jobs.push({
         title: titleEl.text().trim() || "No Title",
         link: titleEl.attr("href")
@@ -48,6 +58,9 @@ async function scrapeJobs() {
           : "No Link",
         budget: budgetEl.text().replace(/\s+/g, " ").trim() || "Not Mentioned",
         skills,
+        description: descEl.text().trim() || "",
+        bids: bidsEl.text().trim() || "0 bids",
+        verified: verifiedEl.text().trim() ? "Verified" : "Not Verified",
         postedTime: new Date().toISOString(),
       });
     });
