@@ -8,7 +8,6 @@ const TOKEN = process.env.FREELANCER_TOKEN;
 const SKILL_IDS = [
   36,   // Data Processing
   39,   // Data Entry
-  47,   // Research
   79,   // Customer Support
   95,   // Web Scraping
   121,  // Transcription
@@ -25,6 +24,7 @@ const SKILL_IDS = [
   1988, // B2B Marketing
   2282, // Data Collection
   2836, // Generative AI
+  // Removed: 47 (Research) - too broad, matches irrelevant jobs like scripts/blogs
 ];
 
 async function scrapeJobs() {
