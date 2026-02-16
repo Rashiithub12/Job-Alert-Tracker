@@ -43,10 +43,6 @@ async function runSystem() {
     const newAlerts = [];
 
     for (const job of jobs) {
-      // Skip jobs older than 10 minutes
-      const jobAge = (Date.now() - new Date(job.postedTime).getTime()) / 1000 / 60;
-      if (jobAge > 10) continue;
-
       if (!seenJobs.includes(job.link)) {
         const desc = job.description
           ? job.description.substring(0, 150) + (job.description.length > 150 ? "..." : "")
@@ -106,17 +102,5 @@ function scheduleNext() {
   }, delay);
 }
 
-// On first run, load current jobs into seenJobs without sending (prevents duplicates after redeploy)
-async function warmUp() {
-  console.log("Warming up - loading existing jobs...");
-  const jobs = await scrapeJobs();
-  for (const job of jobs) {
-    if (!seenJobs.includes(job.link)) {
-      seenJobs.push(job.link);
-    }
-  }
-  console.log(`Loaded ${seenJobs.length} existing jobs. Only NEW jobs from now on.`);
-}
-
-// Warm up first, then start polling
-warmUp().then(() => scheduleNext());
+// Initial run, then start polling
+runSystem().then(() => scheduleNext());
