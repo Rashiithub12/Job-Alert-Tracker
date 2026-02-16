@@ -13,18 +13,25 @@ const SKILL_IDS = [
   121,  // Transcription
   129,  // Virtual Assistant
   145,  // Human Resources
+  199,  // Web Search
   334,  // Data Mining
   447,  // Linkedin
   569,  // Email Marketing
   671,  // Customer Service
+  689,  // Helpdesk
   692,  // Internet Research
+  694,  // Email Handling
   1072, // Data Cleansing
+  1442, // Talent Acquisition
+  1467, // Contact Center Services
   1683, // Lead Generation
   1691, // Administrative Support
   1988, // B2B Marketing
   2282, // Data Collection
+  2512, // Chat Operation
+  2791, // ChatGPT
   2836, // Generative AI
-  // Removed: 47 (Research) - too broad, matches irrelevant jobs like scripts/blogs
+  2887, // Data Annotating
 ];
 
 async function scrapeJobs() {
