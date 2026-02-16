@@ -1,22 +1,32 @@
+require("dotenv").config();
+
 const axios = require("axios");
 
-const TOKEN = "8563787195:AAEC0LjlE86522VzomR8l3VDk-_EnSsXbnY";
-const GROUP_ID = "-1003525466390";
+const TOKEN = process.env.BOT_TOKEN;
+const GROUP_ID = process.env.GROUP_ID;
+
+const URL =
+  `https://api.telegram.org/bot${TOKEN}/sendMessage`;
 
 async function sendTelegram(message) {
-  const url =
-    `https://api.telegram.org/bot${TOKEN}/sendMessage`;
 
   try {
-    await axios.post(url, {
+
+    const res = await axios.post(URL, {
       chat_id: GROUP_ID,
-      text: message
+      text: message,
+      disable_web_page_preview: true,
     });
+
+    console.log("Telegram sent OK");
+
   } catch (err) {
+
     console.log(
       "Telegram Error:",
-      err.message
+      err.response?.data || err.message
     );
+
   }
 }
 

@@ -1,45 +1,71 @@
 const teamSkills = [
-  "Data Entry",
-  "Internet Research",
-  "Leads",
-  "Customer Service",
-  "Web Search",
-  "Virtual Assistant",
-  "Data Processing",
-  "Web Scraping",
-  "Linkedin",
-  "Customer Support",
-  "Data Mining",
-  "Email Marketing",
-  "LinkedIn Recruiting",
-  "Lead Generation",
-  "Email Handling",
-  "Administrative Support",
-  "Transcription",
-  "Human Resources",
-  "Data Scraping",
-  "Interviewing",
-  "B2B Marketing",
-  "Apollo",
-  "Chat Operation",
-  "Video Upload",
-  "DNS",
-  "Helpdesk",
-  "Data Cleansing",
-  "Talent Acquisition",
-  "Customer Experience",
-  "Contact Center Services",
-  "Data Collection",
-  "Email Campaign",
-  "ChatGPT",
-  "Generative AI",
-  "Data Annotating",
+  "data entry",
+  "internet research",
+  "leads",
+  "customer service",
+  "web search",
+  "virtual assistant",
+  "data processing",
+  "web scraping",
+  "linkedin",
+  "customer support",
+  "data mining",
+  "email marketing",
+  "linkedin recruiting",
+  "lead generation",
+  "email handling",
+  "administrative support",
+  "transcription",
+  "human resources",
+  "data scraping",
+  "interviewing",
+  "b2b marketing",
+  "apollo",
+  "chat operation",
+  "video upload",
+  "dns",
+  "helpdesk",
+  "data cleansing",
+  "talent acquisition",
+  "customer experience",
+  "contact center services",
+  "data collection",
+  "email campaign",
+  "chatgpt",
+  "generative ai",
+  "data annotating",
 ];
 
+// Normalize skills once
+const normalizedSkills =
+  teamSkills.map(s => s.toLowerCase());
+
 function matchJobs(jobs) {
-  return jobs.filter((job) =>
-    job.skills.some((skill) => teamSkills.includes(skill)),
-  );
+
+  return jobs.filter(job => {
+
+    const jobSkills =
+      job.skills.map(s =>
+        s.toLowerCase()
+      );
+
+    const title =
+      job.title.toLowerCase();
+
+    const skillMatch =
+      jobSkills.some(skill =>
+        normalizedSkills.some(team =>
+          skill.includes(team)
+        )
+      );
+
+    const titleMatch =
+      normalizedSkills.some(team =>
+        title.includes(team)
+      );
+
+    return skillMatch || titleMatch;
+  });
 }
 
 module.exports = matchJobs;

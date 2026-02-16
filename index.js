@@ -1,66 +1,103 @@
 const fs = require("fs");
-const cron = require("node-cron");
-
 const scrapeJobs = require("./scraper");
 const matchJobs = require("./matcher");
 const sendTelegram = require("./telegram");
 const setAlerts = require("./server");
 
 let seenJobs = [];
+let isRunning = false;
 
+// Load seen jobs
 if (fs.existsSync("seenJobs.json")) {
-  seenJobs = JSON.parse(
-    fs.readFileSync("seenJobs.json")
-  );
+  seenJobs = JSON.parse(fs.readFileSync("seenJobs.json"));
 }
 
-// Main job function
+// Limit memory
+function trimSeenJobs() {
+  if (seenJobs.length > 500) {
+    seenJobs = seenJobs.slice(-500);
+  }
+}
+
+// Main system runner
 async function runSystem() {
-  console.log("Checking jobs...");
+  // Prevent overlapping runs
+  if (isRunning) {
+    console.log("Previous cycle still running, skipping...");
+    return;
+  }
 
-  const jobs = await scrapeJobs();
-  const matchedJobs = matchJobs(jobs);
+  isRunning = true;
+  const start = Date.now();
 
-  const newAlerts = [];
+  try {
+    console.log("\n--- Checking jobs:", new Date().toLocaleTimeString(), "---");
 
-  matchedJobs.forEach(job => {
+    const jobs = await scrapeJobs();
+    console.log("Total scraped:", jobs.length);
 
-    if (!seenJobs.includes(job.link)) {
-
-      const message = `
-🚀 New Job Match
-
-📌 ${job.title}
-💰 ${job.budget}
-🛠 ${job.skills.join(", ")}
-
-🔗 ${job.link}
-`;
-
-      sendTelegram(message);
-
-      seenJobs.push(job.link);
-      newAlerts.push(job);
-
-      console.log("New:", job.title);
+    if (jobs.length === 0) {
+      console.log("WARNING: 0 jobs scraped - site may be blocking or down");
+      return;
     }
 
-  });
+    const matchedJobs = matchJobs(jobs);
+    console.log("Matched jobs:", matchedJobs.length);
 
-  fs.writeFileSync(
-    "seenJobs.json",
-    JSON.stringify(seenJobs, null, 2)
-  );
+    const newAlerts = [];
 
-  setAlerts(newAlerts);
+    for (const job of matchedJobs) {
+      if (!seenJobs.includes(job.link)) {
+        const message =
+`New Job Match
+
+${job.title}
+Budget: ${job.budget}
+Skills: ${job.skills.join(", ")}
+
+${job.link}`;
+
+        await sendTelegram(message);
+
+        seenJobs.push(job.link);
+        newAlerts.push(job);
+
+        console.log("NEW ALERT:", job.title);
+      }
+    }
+
+    if (newAlerts.length === 0) {
+      console.log("No new jobs this cycle");
+    }
+
+    trimSeenJobs();
+    fs.writeFileSync("seenJobs.json", JSON.stringify(seenJobs, null, 2));
+    setAlerts(newAlerts);
+
+    const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+    console.log(`Cycle done in ${elapsed}s`);
+
+  } catch (err) {
+    console.log("SYSTEM ERROR:", err.message);
+  } finally {
+    isRunning = false;
+  }
 }
 
-// Delay scraper start (IMPORTANT)
-setTimeout(() => {
-  runSystem();
+// Random delay between 50-70 seconds (~1 min)
+function randomInterval() {
+  return 50000 + Math.floor(Math.random() * 20000);
+}
 
-  cron.schedule("*/5 * * * *", () => {
-    runSystem();
-  });
+// Schedule next run with random delay
+function scheduleNext() {
+  const delay = randomInterval();
+  console.log(`Next check in ${(delay / 1000).toFixed(0)}s`);
+  setTimeout(async () => {
+    await runSystem();
+    scheduleNext();
+  }, delay);
+}
 
-}, 15000); // wait 15 sec
+// Initial run, then start random polling
+runSystem().then(() => scheduleNext());

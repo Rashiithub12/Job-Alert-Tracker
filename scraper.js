@@ -1,95 +1,62 @@
-const puppeteer = require("puppeteer");
+const axios = require("axios");
+const cheerio = require("cheerio");
 
 async function scrapeJobs() {
   try {
-
-    const browser = await puppeteer.launch({
-      headless: true,   // important for Railway
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-gpu"
-      ]
-    });
-
-    const page = await browser.newPage();
-
-    await page.goto(
-      "https://www.freelancer.com/jobs",
+    const { data } = await axios.get(
+      "https://www.freelancer.com/jobs/?sort=latest",
       {
-        waitUntil: "domcontentloaded",
-        timeout: 60000
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "Accept":
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        timeout: 15000,
       }
     );
 
-    await page.waitForSelector(
-      ".JobSearchCard-item"
-    );
+    const $ = cheerio.load(data);
+    const jobs = [];
 
-    const jobs = await page.evaluate(() => {
+    $(".JobSearchCard-item").each((i, el) => {
+      if (i >= 25) return false;
 
-      const jobCards =
-        document.querySelectorAll(
-          ".JobSearchCard-item"
-        );
+      const titleEl = $(el).find(
+        ".JobSearchCard-primary-heading a"
+      );
 
-      return Array.from(jobCards).map(job => {
+      const budgetEl = $(el).find(
+        ".JobSearchCard-secondary-price"
+      );
 
-        const titleEl =
-          job.querySelector(
-            ".JobSearchCard-primary-heading a"
-          );
+      const skillsEl = $(el).find(
+        ".JobSearchCard-primary-tags a"
+      );
 
-        const budgetEl =
-          job.querySelector(
-            ".JobSearchCard-secondary-price"
-          );
-
-        const skillsEl =
-          job.querySelectorAll(
-            ".JobSearchCard-primary-tags a"
-          );
-
-        return {
-          title: titleEl
-            ? titleEl.innerText
-            : "No Title",
-
-          link: titleEl
-            ? "https://www.freelancer.com" +
-              titleEl.getAttribute("href")
-            : "No Link",
-
-          budget: budgetEl
-            ? budgetEl.innerText
-            : "Not Mentioned",
-
-          skills: skillsEl
-            ? Array.from(skillsEl).map(
-                s => s.innerText
-              )
-            : [],
-
-          postedTime:
-            new Date().toISOString()
-        };
-
+      const skills = [];
+      skillsEl.each((_, s) => {
+        skills.push($(s).text().trim());
       });
 
+      jobs.push({
+        title: titleEl.text().trim() || "No Title",
+        link: titleEl.attr("href")
+          ? "https://www.freelancer.com" +
+            titleEl.attr("href")
+          : "No Link",
+        budget: budgetEl.text().trim() || "Not Mentioned",
+        skills,
+        postedTime: new Date().toISOString(),
+      });
     });
 
-    await browser.close();
-
+    console.log(`Scraped ${jobs.length} jobs (fast mode)`);
     return jobs;
 
   } catch (err) {
-
-    console.log(
-      "Scraper Error:",
-      err.message
-    );
-
+    console.log("Scraper Error:", err.message);
     return [];
   }
 }
