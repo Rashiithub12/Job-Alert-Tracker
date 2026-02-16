@@ -1,5 +1,6 @@
 const fs = require("fs");
 const scrapeJobs = require("./scraper");
+const matchJobs = require("./matcher");
 const sendTelegram = require("./telegram");
 const setAlerts = require("./server");
 
@@ -40,9 +41,12 @@ async function runSystem() {
       return;
     }
 
+    const matchedJobs = matchJobs(jobs);
+    console.log("Matched jobs:", matchedJobs.length);
+
     const newAlerts = [];
 
-    for (const job of jobs) {
+    for (const job of matchedJobs) {
       if (!seenJobs.includes(job.link)) {
         const message =
 `🚀 New Job Match

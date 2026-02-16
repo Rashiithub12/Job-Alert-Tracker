@@ -46,7 +46,7 @@ async function scrapeJobs() {
           ? "https://www.freelancer.com" +
             titleEl.attr("href")
           : "No Link",
-        budget: budgetEl.text().trim() || "Not Mentioned",
+        budget: budgetEl.text().replace(/\s+/g, " ").trim() || "Not Mentioned",
         skills,
         postedTime: new Date().toISOString(),
       });
