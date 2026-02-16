@@ -66,8 +66,8 @@ function matchJobs(jobs) {
         title.includes(team)
       );
 
-    // API already filters by skills, so 1+ match is enough
-    return matchCount >= 1 || titleMatch;
+    // Require 2+ skill matches, OR 1 skill match + title match for relevance
+    return matchCount >= 2 || (matchCount >= 1 && titleMatch);
   });
 }
 
