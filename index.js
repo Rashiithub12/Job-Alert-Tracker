@@ -106,5 +106,17 @@ function scheduleNext() {
   }, delay);
 }
 
-// Initial run, then start random polling
-runSystem().then(() => scheduleNext());
+// On first run, load current jobs into seenJobs without sending (prevents duplicates after redeploy)
+async function warmUp() {
+  console.log("Warming up - loading existing jobs...");
+  const jobs = await scrapeJobs();
+  for (const job of jobs) {
+    if (!seenJobs.includes(job.link)) {
+      seenJobs.push(job.link);
+    }
+  }
+  console.log(`Loaded ${seenJobs.length} existing jobs. Only NEW jobs from now on.`);
+}
+
+// Warm up first, then start polling
+warmUp().then(() => scheduleNext());
