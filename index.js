@@ -43,9 +43,9 @@ async function runSystem() {
     const newAlerts = [];
 
     for (const job of jobs) {
-      // Skip jobs older than 5 minutes (avoids resending old jobs after redeploy)
+      // Skip jobs older than 10 minutes
       const jobAge = (Date.now() - new Date(job.postedTime).getTime()) / 1000 / 60;
-      if (jobAge > 5) continue;
+      if (jobAge > 10) continue;
 
       if (!seenJobs.includes(job.link)) {
         const desc = job.description
