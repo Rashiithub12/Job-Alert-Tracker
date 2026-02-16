@@ -1,117 +1,101 @@
+require("dotenv").config();
 const axios = require("axios");
-const cheerio = require("cheerio");
 
-// Category pages to scrape - these match your team's core skills
-const CATEGORIES = [
-  "data-entry",
-  "virtual-assistant",
-  "lead-generation",
-  "data-mining",
-  "data-processing",
-  "customer-service",
-  "customer-support",
-  "web-scraping",
-  "email-marketing",
-  "transcription",
-  "human-resources",
-  "data-collection",
+const API_BASE = "https://www.freelancer.com/api/projects/0.1";
+const TOKEN = process.env.FREELANCER_TOKEN;
+
+// Your team's skills mapped to Freelancer job IDs
+const SKILL_IDS = [
+  36,   // Data Processing
+  39,   // Data Entry
+  47,   // Research
+  79,   // Customer Support
+  95,   // Web Scraping
+  121,  // Transcription
+  129,  // Virtual Assistant
+  145,  // Human Resources
+  334,  // Data Mining
+  447,  // Linkedin
+  569,  // Email Marketing
+  671,  // Customer Service
+  692,  // Internet Research
+  1072, // Data Cleansing
+  1683, // Lead Generation
+  1691, // Administrative Support
+  1988, // B2B Marketing
+  2282, // Data Collection
+  2836, // Generative AI
 ];
 
-const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  "Accept":
-    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.9",
-};
-
-function parseJobs($) {
-  const jobs = [];
-
-  $(".JobSearchCard-item").each((i, el) => {
-    if (i >= 10) return false;
-
-    const titleEl = $(el).find(
-      ".JobSearchCard-primary-heading a"
-    );
-    const budgetEl = $(el).find(
-      ".JobSearchCard-secondary-price"
-    );
-    const skillsEl = $(el).find(
-      ".JobSearchCard-primary-tags a"
-    );
-    const descEl = $(el).find(
-      ".JobSearchCard-primary-description"
-    );
-    const bidsEl = $(el).find(
-      ".JobSearchCard-secondary-entry"
-    );
-    const verifiedEl = $(el).find(
-      ".JobSearchCard-primary-heading-status"
-    );
-
-    const skills = [];
-    skillsEl.each((_, s) => {
-      skills.push($(s).text().trim());
-    });
-
-    const link = titleEl.attr("href")
-      ? "https://www.freelancer.com" + titleEl.attr("href")
-      : "No Link";
-
-    jobs.push({
-      title: titleEl.text().trim() || "No Title",
-      link,
-      budget: budgetEl.text().replace(/\s+/g, " ").trim() || "Not Mentioned",
-      skills,
-      description: descEl.text().trim() || "",
-      bids: bidsEl.text().trim() || "0 bids",
-      verified: verifiedEl.text().trim() ? "Verified" : "Not Verified",
-      postedTime: new Date().toISOString(),
-    });
-  });
-
-  return jobs;
-}
-
 async function scrapeJobs() {
+  if (!TOKEN) {
+    console.log("ERROR: FREELANCER_TOKEN not set in .env");
+    return [];
+  }
+
   try {
-    const allJobs = [];
-    const seenLinks = new Set();
+    // Build URL with job IDs as repeated params
+    const jobParams = SKILL_IDS.map(id => "jobs[]=" + id).join("&");
+    const url = `${API_BASE}/projects/active/?${jobParams}&limit=50&sort_field=time_submitted&job_details=true&user_details=true`;
 
-    // Scrape 3 random categories each cycle to spread requests
-    const shuffled = [...CATEGORIES].sort(() => Math.random() - 0.5);
-    const selected = shuffled.slice(0, 3);
+    const { data } = await axios.get(url, {
+      headers: { "Freelancer-OAuth-V1": TOKEN },
+      timeout: 15000,
+    });
 
-    for (const category of selected) {
-      try {
-        const url = `https://www.freelancer.com/jobs/${category}/?sort=latest`;
-        const { data } = await axios.get(url, {
-          headers: HEADERS,
-          timeout: 15000,
-        });
-
-        const $ = cheerio.load(data);
-        const jobs = parseJobs($);
-
-        for (const job of jobs) {
-          if (!seenLinks.has(job.link)) {
-            seenLinks.add(job.link);
-            allJobs.push(job);
-          }
-        }
-
-        console.log(`${category}: ${jobs.length} jobs`);
-      } catch (err) {
-        console.log(`${category}: error - ${err.message}`);
-      }
+    if (data.status !== "success" || !data.result?.projects) {
+      console.log("API response issue:", data.status, data.message);
+      return [];
     }
 
-    console.log(`Scraped ${allJobs.length} jobs from [${selected.join(", ")}]`);
-    return allJobs;
+    const projects = data.result.projects;
+    const jobs = projects.map(p => {
+      const skills = (p.jobs || []).map(j => j.name);
+
+      // Build budget string
+      let budget = "Not Mentioned";
+      if (p.budget) {
+        const curr = p.currency?.code || "USD";
+        if (p.budget.minimum && p.budget.maximum) {
+          budget = `$${p.budget.minimum} - $${p.budget.maximum} ${curr}`;
+        } else if (p.budget.minimum) {
+          budget = `$${p.budget.minimum}+ ${curr}`;
+        }
+      }
+
+      // Bid count
+      const bids = p.bid_stats?.bid_count !== undefined
+        ? `${p.bid_stats.bid_count} bids`
+        : "0 bids";
+
+      // Verified status
+      const verified = p.owner?.status?.payment_verified
+        ? "Verified"
+        : "Not Verified";
+
+      return {
+        title: p.title || "No Title",
+        link: `https://www.freelancer.com/projects/${p.seo_url || p.id}`,
+        budget,
+        skills,
+        description: p.preview_description || "",
+        bids,
+        verified,
+        postedTime: p.time_submitted
+          ? new Date(p.time_submitted * 1000).toISOString()
+          : new Date().toISOString(),
+      };
+    });
+
+    console.log(`API: ${jobs.length} projects matching your skills`);
+    return jobs;
 
   } catch (err) {
-    console.log("Scraper Error:", err.message);
+    if (err.response?.status === 401) {
+      console.log("AUTH ERROR: Token expired or invalid");
+    } else {
+      console.log("API Error:", err.message);
+    }
     return [];
   }
 }
