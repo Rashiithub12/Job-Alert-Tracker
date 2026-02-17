@@ -26,14 +26,68 @@ const SKILL_IDS = [
   2836, // Generative AI
 ];
 
+function parseProjects(projects) {
+  return projects.map(p => {
+    const skills = (p.jobs || []).map(j => j.name);
+
+    let budget = "Not Mentioned";
+    if (p.budget) {
+      const curr = p.currency?.code || "USD";
+      if (p.budget.minimum && p.budget.maximum) {
+        budget = `$${p.budget.minimum} - $${p.budget.maximum} ${curr}`;
+      } else if (p.budget.minimum) {
+        budget = `$${p.budget.minimum}+ ${curr}`;
+      }
+    }
+
+    const bids = p.bid_stats?.bid_count !== undefined
+      ? `${p.bid_stats.bid_count} bids`
+      : "0 bids";
+
+    const verified = p.owner?.status?.payment_verified
+      ? "Verified"
+      : "Not Verified";
+
+    return {
+      title: p.title || "No Title",
+      link: `https://www.freelancer.com/projects/${p.seo_url || p.id}`,
+      budget,
+      skills,
+      description: p.preview_description || "",
+      bids,
+      verified,
+      postedTime: p.time_submitted
+        ? new Date(p.time_submitted * 1000).toISOString()
+        : new Date().toISOString(),
+    };
+  });
+}
+
 async function scrapeJobs() {
   if (!TOKEN) {
     console.log("ERROR: FREELANCER_TOKEN not set in .env");
     return [];
   }
 
+  // Try recommended endpoint first (exact dashboard Project Alerts)
   try {
-    // Build URL with job IDs as repeated params
+    const url = `${API_BASE}/projects/recommended/?limit=50&job_details=true&user_details=true`;
+    const { data } = await axios.get(url, {
+      headers: { "Freelancer-OAuth-V1": TOKEN },
+      timeout: 15000,
+    });
+
+    if (data.status === "success" && data.result?.projects?.length > 0) {
+      const jobs = parseProjects(data.result.projects);
+      console.log(`API (recommended): ${jobs.length} projects from dashboard`);
+      return jobs;
+    }
+  } catch (err) {
+    console.log("Recommended endpoint failed, falling back to active...");
+  }
+
+  // Fallback: active projects filtered by skill IDs
+  try {
     const jobParams = SKILL_IDS.map(id => "jobs[]=" + id).join("&");
     const url = `${API_BASE}/projects/active/?${jobParams}&limit=50&sort_field=time_submitted&job_details=true&user_details=true`;
 
@@ -47,46 +101,8 @@ async function scrapeJobs() {
       return [];
     }
 
-    const projects = data.result.projects;
-    const jobs = projects.map(p => {
-      const skills = (p.jobs || []).map(j => j.name);
-
-      // Build budget string
-      let budget = "Not Mentioned";
-      if (p.budget) {
-        const curr = p.currency?.code || "USD";
-        if (p.budget.minimum && p.budget.maximum) {
-          budget = `$${p.budget.minimum} - $${p.budget.maximum} ${curr}`;
-        } else if (p.budget.minimum) {
-          budget = `$${p.budget.minimum}+ ${curr}`;
-        }
-      }
-
-      // Bid count
-      const bids = p.bid_stats?.bid_count !== undefined
-        ? `${p.bid_stats.bid_count} bids`
-        : "0 bids";
-
-      // Verified status
-      const verified = p.owner?.status?.payment_verified
-        ? "Verified"
-        : "Not Verified";
-
-      return {
-        title: p.title || "No Title",
-        link: `https://www.freelancer.com/projects/${p.seo_url || p.id}`,
-        budget,
-        skills,
-        description: p.preview_description || "",
-        bids,
-        verified,
-        postedTime: p.time_submitted
-          ? new Date(p.time_submitted * 1000).toISOString()
-          : new Date().toISOString(),
-      };
-    });
-
-    console.log(`API: ${jobs.length} projects matching your skills`);
+    const jobs = parseProjects(data.result.projects);
+    console.log(`API (active): ${jobs.length} projects matching your skills`);
     return jobs;
 
   } catch (err) {
