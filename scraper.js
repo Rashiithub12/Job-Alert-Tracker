@@ -74,7 +74,7 @@ async function scrapeJobs() {
     const url = `${API_BASE}/projects/recommended/?limit=50&job_details=true&user_details=true`;
     const { data } = await axios.get(url, {
       headers: { "Freelancer-OAuth-V1": TOKEN },
-      timeout: 15000,
+      timeout: 30000,
     });
 
     if (data.status === "success" && data.result?.projects?.length > 0) {
@@ -93,7 +93,7 @@ async function scrapeJobs() {
 
     const { data } = await axios.get(url, {
       headers: { "Freelancer-OAuth-V1": TOKEN },
-      timeout: 15000,
+      timeout: 30000,
     });
 
     if (data.status !== "success" || !data.result?.projects) {
